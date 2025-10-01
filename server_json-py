@@ -1,0 +1,52 @@
+import socket 
+import threading
+import random 
+import json
+
+#JSON server version
+# Funktion der håndterer én klient ad gangen
+def handle_client(client_socket):
+    try:
+        # Step 1: Modtag JSON-pakke fra klienten
+        data = client_socket.recv(1025).decode()
+        print(f"[MODTAGET DATA] {data}")
+
+        # Step 2: Konverter JSON til Python
+        request = json.loads(data)
+        method = request["method"]
+        tal1 = request["Tal1"]
+        tal2 = request["Tal2"]
+
+        # Step 3: Beregn resultat
+        if method == "Add":
+            result = tal1 + tal2
+        elif method == "Subtract":
+            result = tal1 - tal2
+        elif method == "Random":
+            result = random.randint(tal1, tal2)
+        else:
+            result = "Ukendt metode"
+
+        # Step 4: Send resultat som JSON
+        response = {"result": result}
+        client_socket.send(json.dumps(response).encode())
+    finally:
+        client_socket.close()
+
+# Funktion der starter serveren og accepterer klienter
+def start_server():
+    server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server.bind(("localhost", 12346))
+    server.listen()
+    print("[SERVER] listening on port 12346")
+
+    while True:
+        client_socket, addr = server.accept()
+        print(f"[CONNECTED] {addr} connected.")
+        client_handler = threading.Thread(target=handle_client, args=(client_socket,))
+        client_handler.start()
+
+
+
+# Start serveren
+start_server()
